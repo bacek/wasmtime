@@ -174,7 +174,7 @@
 ;;       popq    %rbp
 ;;       retq
 ;;
-;; wasmtime_patchable_builtin_breakpoint:
+;; wasmtime_preserve_all_builtin_breakpoint:
 ;;       pushq   %rbp
 ;;       movq    %rsp, %rbp
 ;;       subq    $0x160, %rsp

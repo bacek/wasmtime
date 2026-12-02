@@ -1672,8 +1672,8 @@ impl ComponentCompiler for Compiler {
                 )?);
             }
 
-            Abi::Patchable => unreachable!(
-                "We should not be compiling a patchable-ABI trampoline for a component function"
+            Abi::PreserveAll => unreachable!(
+                "We should not be compiling a preserve_all-ABI trampoline for a component function"
             ),
         }
 
@@ -1751,9 +1751,9 @@ impl ComponentCompiler for Compiler {
                 )?);
             }
 
-            Abi::Patchable => {
+            Abi::PreserveAll => {
                 unreachable!(
-                    "We should not be compiling a patchable trampoline for a component intrinsic"
+                    "We should not be compiling a preserve_all trampoline for a component intrinsic"
                 )
             }
         }
