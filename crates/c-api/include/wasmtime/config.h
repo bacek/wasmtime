@@ -175,8 +175,9 @@ WASMTIME_CONFIG_PROP(void, epoch_interruption, bool)
  * epochs, but execution can only be terminated, not resumed.
  *
  * This requires #wasmtime_config_signals_based_traps_set, is only supported on
- * Unix platforms with the Cranelift compiler, and cannot be combined with
- * #wasmtime_config_epoch_interruption_set. Creating an engine fails otherwise.
+ * x86-64 and AArch64 Unix platforms with the Cranelift compiler, and cannot be
+ * combined with #wasmtime_config_epoch_interruption_set. Creating an engine
+ * fails otherwise.
  *
  * This setting is `false` by default.
  */

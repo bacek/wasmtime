@@ -225,7 +225,15 @@ fn concurrent_interrupts_and_calls() -> Result<()> {
 fn invalid_configurations_are_rejected() {
     assert!(Engine::new(config().signals_based_traps(false)).is_err());
     assert!(Engine::new(config().epoch_interruption(true)).is_err());
-    assert!(Engine::new(config().target("pulley64").unwrap()).is_err());
+    for target in ["pulley64", "riscv64gc-unknown-linux-gnu"] {
+        let error = Engine::new(config().target(target).unwrap())
+            .err()
+            .expect("target without `interrupt_poll`");
+        assert!(
+            error.to_string().contains("only supported on"),
+            "{target}: {error}"
+        );
+    }
 }
 
 #[test]

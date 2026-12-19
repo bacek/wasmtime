@@ -910,16 +910,14 @@ impl<'module_environment> FuncEnvironment<'module_environment> {
     /// Loads from the interrupt page, which faults, and thereby traps, once
     /// access to the page has been revoked.
     ///
-    /// The load is atomic because another thread changes whether it succeeds:
-    /// a plain load would be merged with the previous check of the same page,
-    /// leaving loops without any.
+    /// Execution never resumes after the fault, so the pointer that
+    /// `interrupt_poll` returns for the next load is not needed.
     fn interrupt_page_check(&mut self, builder: &mut FunctionBuilder<'_>) {
         let page = builder.use_var(self.epoch_ptr_var);
-        self.alias_regions
-            .vmctx()
-            .epoch_counter()
-            .trap_code(Some(crate::TRAP_INTERRUPT))
-            .load_atomic(&mut builder.cursor(), page);
+        let vmctx = self.vmctx_val(&mut builder.cursor());
+        builder
+            .ins()
+            .interrupt_poll(page, vmctx, crate::TRAP_INTERRUPT);
     }
 
     fn epoch_ptr(&mut self, builder: &mut FunctionBuilder<'_>) -> ir::Value {

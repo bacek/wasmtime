@@ -14,23 +14,28 @@
 ;;       pushq   %rbp
 ;;       movq    %rsp, %rbp
 ;;       movq    0x18(%rdi), %rsi
-;;       movq    (%rsi), %rdi
-;;       movq    (%rsi), %rdi
-;;       jmp     0xb
+;;       movq    %rsi, %r11
+;;       movq    (%r11), %r10
+;;       movq    %rsi, %r11
+;;       movq    (%r11), %r10
+;;       jmp     0xe
 ;;
 ;; wasm[0]::function[1]:
 ;;       pushq   %rbp
 ;;       movq    %rsp, %rbp
-;;       movq    0x18(%rdi), %r10
-;;       movq    (%r10), %r11
-;;       movq    (%r10), %r11
+;;       movq    0x18(%rdi), %rax
+;;       movq    %rax, %r11
+;;       movq    (%r11), %r10
+;;       movq    %rax, %r11
+;;       movq    (%r11), %r10
 ;;       subl    $1, %edx
 ;;       testl   %edx, %edx
-;;       jne     0x2b
-;;   39: movq    (%r10), %rax
+;;       jne     0x2e
+;;   3f: movq    %rax, %r11
+;;       movq    (%r11), %r10
 ;;       addl    $1, %edx
 ;;       testl   %edx, %edx
-;;       jne     0x39
-;;   4a: movq    %rbp, %rsp
+;;       jne     0x3f
+;;   53: movq    %rbp, %rsp
 ;;       popq    %rbp
 ;;       retq

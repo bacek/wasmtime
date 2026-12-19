@@ -823,8 +823,8 @@ impl Config {
     ///   process, so it costs more than incrementing an epoch.
     ///
     /// This option requires [`Config::signals_based_traps`] and is only
-    /// supported on Unix platforms and with the Cranelift compiler. It cannot be
-    /// combined with [`Config::epoch_interruption`].
+    /// supported on x86-64 and AArch64 Unix platforms and with the Cranelift
+    /// compiler. It cannot be combined with [`Config::epoch_interruption`].
     ///
     /// This is disabled by default.
     pub fn interrupt_page(&mut self, enable: bool) -> &mut Self {
@@ -2936,8 +2936,16 @@ impl Config {
 
         if tunables.interrupt_page {
             ensure!(
-                tunables.signals_based_traps && !self.compiler_target().is_pulley(),
+                tunables.signals_based_traps,
                 "interrupt pages require signals-based traps"
+            );
+            // The targets for which Cranelift implements `interrupt_poll`.
+            ensure!(
+                matches!(
+                    self.compiler_target().architecture,
+                    target_lexicon::Architecture::X86_64 | target_lexicon::Architecture::Aarch64(_)
+                ),
+                "interrupt pages are only supported on x86-64 and AArch64"
             );
             // Both would claim the same slot in `VMContext`.
             ensure!(

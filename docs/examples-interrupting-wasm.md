@@ -73,7 +73,8 @@ that of epochs, since it has neither a comparison nor a branch. Like epochs this
 is non-deterministic.
 
 The downsides are that execution cannot be resumed, that interrupting is a
-system call, and that this requires signals-based traps on a Unix platform.
+system call, and that this requires signals-based traps on an x86-64 or AArch64
+Unix platform.
 
 See these API docs for more details:
 
