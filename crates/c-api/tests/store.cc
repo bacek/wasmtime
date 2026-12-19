@@ -1,6 +1,7 @@
 #include <wasmtime/store.hh>
 
 #include <gtest/gtest.h>
+#include <thread>
 #include <wasmtime/config.hh>
 #include <wasmtime/error.hh>
 #include <wasmtime/func.hh>
@@ -29,6 +30,37 @@ TEST(Store, Smoke) {
   store.context().get_fuel().err();
   store.context().set_fuel(1).err();
   store.context().set_epoch_deadline(1);
+}
+
+TEST(Store, InterruptHandle) {
+  Engine plain_engine;
+  EXPECT_FALSE(Store(plain_engine).interrupt_handle().has_value());
+
+  Config config;
+  config.interrupt_page(true);
+  Engine engine(std::move(config));
+  Store store(engine);
+  InterruptHandle handle = store.interrupt_handle().value();
+
+  Module m = unwrap(
+      Module::compile(engine, "(module (func (export \"f\") (loop br 0)) (func "
+                              "(export \"g\")))"));
+  Instance i = unwrap(Instance::create(store, m, {}));
+  auto f = std::get<Func>(*i.get(store, "f"));
+  auto g = std::get<Func>(*i.get(store, "g"));
+
+  std::thread interrupter([&] { unwrap(handle.interrupt()); });
+  auto result = f.call(store, {});
+  interrupter.join();
+  ASSERT_FALSE(result);
+  TrapError error = result.err();
+  auto *trap = std::get_if<Trap>(&error.data);
+  ASSERT_NE(trap, nullptr);
+  EXPECT_EQ(trap->code(), WASMTIME_TRAP_CODE_INTERRUPT);
+
+  EXPECT_FALSE(g.call(store, {}));
+  unwrap(handle.clear());
+  unwrap(g.call(store, {}));
 }
 
 TEST(Store, EpochDeadlineCallback) {

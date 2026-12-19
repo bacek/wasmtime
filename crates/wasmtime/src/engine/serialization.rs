@@ -303,6 +303,7 @@ impl Metadata<'_> {
             consume_fuel,
             ref operator_cost,
             epoch_interruption,
+            interrupt_page,
             memory_may_move,
             guard_before_linear_memory,
             table_lazy_init,
@@ -381,6 +382,7 @@ impl Metadata<'_> {
             other.epoch_interruption,
             "epoch interruption",
         )?;
+        Self::check_bool(interrupt_page, other.interrupt_page, "interrupt page")?;
         Self::check_bool(memory_may_move, other.memory_may_move, "memory may move")?;
         Self::check_bool(
             guard_before_linear_memory,

@@ -1,7 +1,7 @@
 # Interrupting Wasm Execution
 
 If you want to interrupt Wasm execution, for example to prevent an infinite loop
-in the Wasm guest from indefinitely blocking the host, Wasmtime provides two
+in the Wasm guest from indefinitely blocking the host, Wasmtime provides three
 mechanisms you can choose between. Wasmtime also allows you to choose what
 happens when Wasm execution is interrupted.
 
@@ -17,8 +17,8 @@ either of the following:
   the host, and lets the host decide whether to resume execution sometime in the
   future.
 
-These options are both available regardless of which interruption mechanism you
-employ.
+Fuel and epochs support both of these options. Interrupt pages can only raise a
+trap.
 
 ## Interruption Mechanisms
 
@@ -64,3 +64,19 @@ See these API docs for more details:
 * [`wasmtime::Config::epoch_deadline_trap`](https://docs.rs/wasmtime/latest/wasmtime/struct.Store.html#method.epoch_deadline_trap)
 * [`wasmtime::Config::epoch_deadline_callback`](https://docs.rs/wasmtime/latest/wasmtime/struct.Store.html#method.epoch_deadline_callback)
 * [`wasmtime::Config::epoch_deadline_async_yield_and_update`](https://docs.rs/wasmtime/latest/wasmtime/struct.Store.html#method.epoch_deadline_async_yield_and_update)
+
+### Non-Deterministic Interrupt Pages
+
+With interrupt pages, Wasm execution loads from a page of memory that its store
+owns, and interrupting it makes that page inaccessible. A check is cheaper than
+that of epochs, since it has neither a comparison nor a branch. Like epochs this
+is non-deterministic.
+
+The downsides are that execution cannot be resumed, that interrupting is a
+system call, and that this requires signals-based traps on a Unix platform.
+
+See these API docs for more details:
+
+* [`wasmtime::Config::interrupt_page`](https://docs.rs/wasmtime/latest/wasmtime/struct.Config.html#method.interrupt_page)
+* [`wasmtime::Store::interrupt_handle`](https://docs.rs/wasmtime/latest/wasmtime/struct.Store.html#method.interrupt_handle)
+* [`wasmtime::InterruptHandle`](https://docs.rs/wasmtime/latest/wasmtime/struct.InterruptHandle.html)

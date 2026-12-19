@@ -1016,6 +1016,11 @@ impl CallThreadState {
         faulting_addr: Option<usize>,
         trap: wasmtime_environ::CompiledTrap,
     ) {
+        // The address of an interrupt page is not in any linear memory, so do
+        // not report it as a faulting wasm address.
+        let faulting_addr = faulting_addr.filter(|_| {
+            trap != wasmtime_environ::CompiledTrap::Normal(wasmtime_environ::Trap::Interrupt)
+        });
         let mut unwind = UnwindReason::from(TrapReason::Jit {
             pc,
             faulting_addr,

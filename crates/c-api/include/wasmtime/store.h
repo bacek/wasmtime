@@ -68,6 +68,9 @@ typedef struct wasmtime_context wasmtime_context_t;
  *
  * This function creates a fresh store with the provided configuration settings.
  * The returned store must be deleted with #wasmtime_store_delete.
+ *
+ * Returns `NULL` if the resources of the store cannot be allocated, after
+ * running `finalizer`.
  */
 WASM_API_EXTERN wasmtime_store_t *wasmtime_store_new(wasm_engine_t *engine,
                                                      void *data,
@@ -257,6 +260,52 @@ WASM_API_EXTERN void wasmtime_store_epoch_deadline_callback(
                               uint64_t *epoch_deadline_delta,
                               wasmtime_update_deadline_kind_t *update_kind),
     void *data, void (*finalizer)(void *));
+
+/**
+ * \typedef wasmtime_interrupt_handle_t
+ * \brief Convenience alias for #wasmtime_interrupt_handle
+ *
+ * \struct wasmtime_interrupt_handle
+ * \brief Interrupts the WebAssembly running in a store from any thread.
+ *
+ * All functions of a handle are safe to call concurrently with each other and
+ * with the execution of WebAssembly. A handle may outlive its store.
+ */
+typedef struct wasmtime_interrupt_handle wasmtime_interrupt_handle_t;
+
+/**
+ * \brief Returns a new interrupt handle for this store.
+ *
+ * The returned handle must be deleted with #wasmtime_interrupt_handle_delete.
+ *
+ * Returns `NULL` if #wasmtime_config_interrupt_page_set is not enabled.
+ */
+WASM_API_EXTERN wasmtime_interrupt_handle_t *
+wasmtime_store_interrupt_handle(const wasmtime_store_t *store);
+
+/// \brief Deletes an interrupt handle.
+WASM_API_EXTERN void
+wasmtime_interrupt_handle_delete(wasmtime_interrupt_handle_t *handle);
+
+/**
+ * \brief Interrupts the store's WebAssembly with #WASMTIME_TRAP_CODE_INTERRUPT.
+ *
+ * If no WebAssembly is executing then the next call traps. Every call keeps
+ * trapping until #wasmtime_interrupt_handle_clear.
+ *
+ * Returns an error, owned by the caller, if WebAssembly cannot be interrupted.
+ */
+WASM_API_EXTERN wasmtime_error_t *
+wasmtime_interrupt_handle_interrupt(const wasmtime_interrupt_handle_t *handle);
+
+/**
+ * \brief Withdraws an interrupt, allowing the store to execute WebAssembly
+ * again.
+ *
+ * Returns an error, owned by the caller, if WebAssembly keeps trapping.
+ */
+WASM_API_EXTERN wasmtime_error_t *
+wasmtime_interrupt_handle_clear(const wasmtime_interrupt_handle_t *handle);
 
 #ifdef __cplusplus
 } // extern "C"

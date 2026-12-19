@@ -71,6 +71,10 @@ impl CompilerBuilder for Builder {
             bail!("Winch does not currently support guest-level debugging");
         }
 
+        if tunables.interrupt_page {
+            bail!("Winch does not currently support interrupt pages");
+        }
+
         self.tunables = Some(tunables.clone());
         self.cranelift.set_tunables(tunables)?;
         Ok(())
