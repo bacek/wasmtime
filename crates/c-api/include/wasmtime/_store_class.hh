@@ -27,6 +27,33 @@ enum class DeadlineKind {
 };
 
 /**
+ * \brief Interrupts the WebAssembly running in a `Store` from any thread.
+ *
+ * Acquired with `Store::interrupt_handle`. A handle may outlive its store.
+ */
+class InterruptHandle {
+  WASMTIME_OWN_WRAPPER(InterruptHandle, wasmtime_interrupt_handle);
+
+public:
+  /// Terminates the store's WebAssembly with a trap. If none is executing then
+  /// the next call traps, as does every call until `clear`.
+  Result<std::monostate> interrupt() const {
+    if (auto *error = wasmtime_interrupt_handle_interrupt(ptr.get())) {
+      return Error(error);
+    }
+    return std::monostate();
+  }
+
+  /// Withdraws an interrupt, allowing the store to execute WebAssembly again.
+  Result<std::monostate> clear() const {
+    if (auto *error = wasmtime_interrupt_handle_clear(ptr.get())) {
+      return Error(error);
+    }
+    return std::monostate();
+  }
+};
+
+/**
  * \brief Owner of all WebAssembly objects
  *
  * A `Store` owns all WebAssembly objects such as instances, globals, functions,
@@ -243,6 +270,16 @@ public:
         std::make_unique<std::remove_reference_t<F>>(std::forward<F>(f))
             .release(),
         raw_epoch_finalizer<std::remove_reference_t<F>>);
+  }
+
+  /// Returns a handle to interrupt this store's WebAssembly, or `nullopt` if
+  /// `Config::interrupt_page` is not enabled.
+  std::optional<InterruptHandle> interrupt_handle() const {
+    auto *handle = wasmtime_store_interrupt_handle(ptr.get());
+    if (handle == nullptr) {
+      return std::nullopt;
+    }
+    return InterruptHandle(handle);
   }
 
   /// Explicit function to acquire a `Context` from this store.

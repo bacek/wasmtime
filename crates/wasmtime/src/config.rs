@@ -801,6 +801,37 @@ impl Config {
         self
     }
 
+    /// Enables interrupting WebAssembly with an
+    /// [`InterruptHandle`](crate::InterruptHandle).
+    ///
+    /// Every [`Store`](crate::Store) then owns a page of memory, and compiled
+    /// code loads from it at each function entry and loop iteration.
+    /// [`InterruptHandle::interrupt`](crate::InterruptHandle::interrupt) makes
+    /// the page inaccessible, so the next load faults and WebAssembly terminates
+    /// with [`Trap::Interrupt`](crate::Trap::Interrupt).
+    ///
+    /// Like [`Config::epoch_interruption`] this interrupts at a
+    /// non-deterministic point. The differences are:
+    ///
+    /// * A check is a single load, without the comparison and the branch that an
+    ///   epoch check needs, so compiled code is smaller and faster.
+    /// * Interruption always traps. There is no callback and no way to yield to
+    ///   an async executor and resume.
+    /// * One store is interrupted, rather than all the stores of an engine whose
+    ///   deadline has passed.
+    /// * Interrupting is a system call that changes the memory mappings of the
+    ///   process, so it costs more than incrementing an epoch.
+    ///
+    /// This option requires [`Config::signals_based_traps`] and is only
+    /// supported on Unix platforms and with the Cranelift compiler. It cannot be
+    /// combined with [`Config::epoch_interruption`].
+    ///
+    /// This is disabled by default.
+    pub fn interrupt_page(&mut self, enable: bool) -> &mut Self {
+        self.tunables.interrupt_page = Some(enable);
+        self
+    }
+
     /// XXX: For internal fuzzing and debugging use only!
     #[doc(hidden)]
     pub fn gc_zeal_alloc_counter(&mut self, counter: Option<NonZeroU32>) -> Result<&mut Self> {
@@ -2900,6 +2931,18 @@ impl Config {
             ensure!(
                 !tunables.signals_based_traps,
                 "cannot use signals-based traps with guest debugging enabled"
+            );
+        }
+
+        if tunables.interrupt_page {
+            ensure!(
+                tunables.signals_based_traps && !self.compiler_target().is_pulley(),
+                "interrupt pages require signals-based traps"
+            );
+            // Both would claim the same slot in `VMContext`.
+            ensure!(
+                !tunables.epoch_interruption,
+                "interrupt pages cannot be combined with epoch interruption"
             );
         }
 
@@ -5218,6 +5261,11 @@ impl Engine {
     /// Returns the configured [`Config::epoch_interruption`] value.
     pub fn get_epoch_interruption(&self) -> bool {
         self.tunables().epoch_interruption
+    }
+
+    /// Returns the configured [`Config::interrupt_page`] value.
+    pub fn get_interrupt_page(&self) -> bool {
+        self.tunables().interrupt_page
     }
 
     /// Returns the configured [`Config::consume_fuel`] value.

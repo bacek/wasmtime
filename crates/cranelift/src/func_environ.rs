@@ -889,6 +889,39 @@ impl<'module_environment> FuncEnvironment<'module_environment> {
         builder.ins().call(check_free, &[vmctx, ptr]);
     }
 
+    /// Whether compiled code checks if it should be interrupted, through
+    /// either of the two asynchronous interruption mechanisms.
+    fn async_interruption(&self) -> bool {
+        self.tunables.epoch_interruption || self.tunables.interrupt_page
+    }
+
+    /// Loads the address of the store's interrupt page, which takes the place of
+    /// the epoch counter when `Tunables::interrupt_page` is enabled, and
+    /// performs the check at function entry. See `epoch_function_entry` for why
+    /// that one is necessary in addition to those in loops.
+    fn interrupt_page_function_entry(&mut self, builder: &mut FunctionBuilder<'_>) {
+        debug_assert!(self.epoch_ptr_var.is_reserved_value());
+        self.epoch_ptr_var = builder.declare_var(self.pointer_type());
+        let page = self.epoch_ptr(builder);
+        builder.def_var(self.epoch_ptr_var, page);
+        self.interrupt_page_check(builder);
+    }
+
+    /// Loads from the interrupt page, which faults, and thereby traps, once
+    /// access to the page has been revoked.
+    ///
+    /// The load is atomic because another thread changes whether it succeeds:
+    /// a plain load would be merged with the previous check of the same page,
+    /// leaving loops without any.
+    fn interrupt_page_check(&mut self, builder: &mut FunctionBuilder<'_>) {
+        let page = builder.use_var(self.epoch_ptr_var);
+        self.alias_regions
+            .vmctx()
+            .epoch_counter()
+            .trap_code(Some(crate::TRAP_INTERRUPT))
+            .load_atomic(&mut builder.cursor(), page);
+    }
+
     fn epoch_ptr(&mut self, builder: &mut FunctionBuilder<'_>) -> ir::Value {
         let vmctx = self.vmctx_val(&mut builder.cursor());
         self.alias_regions
@@ -5362,7 +5395,7 @@ impl FuncEnvironment<'_> {
             return None;
         }
 
-        if (self.tunables.consume_fuel || self.tunables.epoch_interruption) && cost_per_unit > 0 {
+        if (self.tunables.consume_fuel || self.async_interruption()) && cost_per_unit > 0 {
             Some(DeferredBulkOp {
                 units: match const_units {
                     Some(const_units) => DeferredBulkUnits::Const(const_units),
@@ -5401,7 +5434,7 @@ impl FuncEnvironment<'_> {
             return Ok(());
         };
         debug_assert!(
-            (self.tunables.consume_fuel || self.tunables.epoch_interruption) && cost_per_unit > 0
+            (self.tunables.consume_fuel || self.async_interruption()) && cost_per_unit > 0
         );
         if self.tunables.consume_fuel {
             match units {
@@ -5457,6 +5490,10 @@ impl FuncEnvironment<'_> {
         // if the epoch counter has changed.
         if self.tunables.epoch_interruption {
             self.epoch_check(builder);
+        }
+
+        if self.tunables.interrupt_page {
+            self.interrupt_page_check(builder);
         }
     }
 
@@ -5545,6 +5582,10 @@ impl FuncEnvironment<'_> {
         // Initialize `epoch_var` with the current epoch.
         if self.tunables.epoch_interruption {
             self.epoch_function_entry(builder);
+        }
+
+        if self.tunables.interrupt_page {
+            self.interrupt_page_function_entry(builder);
         }
 
         if self.compiler.wmemcheck {

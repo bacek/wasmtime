@@ -57,6 +57,7 @@ mod export;
 mod gc;
 mod imports;
 mod instance;
+mod interrupt;
 mod memory;
 mod mmap_vec;
 #[cfg(has_virtual_memory)]
@@ -109,6 +110,7 @@ pub use crate::runtime::vm::instance::{
     PoolConcurrencyLimitError, PoolingAllocatorMetrics, PoolingInstanceAllocator,
 };
 pub use crate::runtime::vm::interpreter::*;
+pub use crate::runtime::vm::interrupt::{INTERRUPT_PAGE_SUPPORTED, InterruptHandle};
 pub use crate::runtime::vm::memory::{Memory, SharedMemory};
 pub use crate::runtime::vm::mmap_vec::MmapVec;
 pub use crate::runtime::vm::provenance::*;

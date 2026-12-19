@@ -77,6 +77,11 @@ pub extern "C" fn wasmtime_config_epoch_interruption_set(c: &mut wasm_config_t, 
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn wasmtime_config_interrupt_page_set(c: &mut wasm_config_t, enable: bool) {
+    c.config.interrupt_page(enable);
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn wasmtime_config_max_wasm_stack_set(c: &mut wasm_config_t, size: usize) {
     c.config.max_wasm_stack(size);
 }

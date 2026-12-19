@@ -99,6 +99,10 @@ define_tunables! {
         /// Whether or not we use epoch-based interruption.
         pub epoch_interruption: bool,
 
+        /// Whether or not generated code polls a page whose access can be
+        /// revoked to interrupt it.
+        pub interrupt_page: bool,
+
         /// Whether or not linear memories are allowed to be reallocated after
         /// initial allocation at runtime.
         pub memory_may_move: bool,
@@ -272,6 +276,7 @@ impl Tunables {
             consume_fuel: false,
             operator_cost: OperatorCostStrategy::Default,
             epoch_interruption: false,
+            interrupt_page: false,
             memory_may_move: true,
             guard_before_linear_memory: true,
             table_lazy_init: true,

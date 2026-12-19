@@ -414,6 +414,9 @@ impl Engine {
         if !cfg!(target_has_atomic = "64") && self.tunables().epoch_interruption {
             return Err("epochs currently require 64-bit atomics".into());
         }
+        if !crate::runtime::vm::INTERRUPT_PAGE_SUPPORTED && self.tunables().interrupt_page {
+            return Err("interrupt pages are not supported on this platform".into());
+        }
 
         // Double-check that the host's float ABI matches Cranelift's float ABI.
         // See `Config::x86_float_abi_ok` for some more

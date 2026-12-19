@@ -87,7 +87,7 @@ use crate::runtime::vm::VMContRef;
 use crate::runtime::vm::mpk::ProtectionKey;
 use crate::runtime::vm::{
     self, ExportMemory, GcStore, Imports, InstanceAllocationRequest, InstanceAllocator,
-    InstanceHandle, Interpreter, InterpreterRef, ModuleRuntimeInfo, NopHasher,
+    InstanceHandle, Interpreter, InterpreterRef, InterruptHandle, ModuleRuntimeInfo, NopHasher,
     OnDemandInstanceAllocator, SendSyncPtr, SignalHandler, StoreBox, Unwind, VMContext, VMFuncRef,
     VMGcRef, VMStore, VMStoreContext,
 };
@@ -472,6 +472,9 @@ pub struct StoreOpaque {
     instances: TryPrimaryMap<InstanceId, StoreInstance>,
 
     signal_handler: Option<SignalHandler>,
+    /// Present if `Config::interrupt_page` is enabled. Instances of this store
+    /// hold the raw address of its page.
+    interrupt_handle: Option<InterruptHandle>,
     modules: ModuleRegistry,
     func_refs: FuncRefs,
     host_globals: TryPrimaryMap<DefinedGlobalIndex, StoreBox<VMHostGlobalContext>>,
@@ -754,6 +757,11 @@ impl<T> Store<T> {
             continuations: Vec::new(),
             instances: TryPrimaryMap::new(),
             signal_handler: None,
+            interrupt_handle: if engine.tunables().interrupt_page {
+                Some(InterruptHandle::new().context("failed to allocate an interrupt page")?)
+            } else {
+                None
+            },
             gc_store: None,
             #[cfg(feature = "gc")]
             gc_data: Default::default(),
@@ -1090,6 +1098,13 @@ impl<T> Store<T> {
     #[cfg(feature = "async")]
     pub fn fuel_async_yield_interval(&mut self, interval: Option<u64>) -> Result<()> {
         self.inner.fuel_async_yield_interval(interval)
+    }
+
+    /// Returns a handle which interrupts the WebAssembly running in this store
+    /// from any thread, or `None` if
+    /// [`Config::interrupt_page`](crate::Config::interrupt_page) is not enabled.
+    pub fn interrupt_handle(&self) -> Option<InterruptHandle> {
+        self.inner.interrupt_handle().cloned()
     }
 
     /// Sets the epoch deadline to a certain number of ticks in the future.
@@ -2029,6 +2044,10 @@ impl StoreOpaque {
         self.fuel_yield_interval = interval.and_then(|i| NonZeroU64::new(i));
         // Reset the fuel active + reserve states by resetting the amount.
         self.set_fuel(self.get_fuel()?)
+    }
+
+    pub(crate) fn interrupt_handle(&self) -> Option<&InterruptHandle> {
+        self.interrupt_handle.as_ref()
     }
 
     #[inline]

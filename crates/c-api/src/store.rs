@@ -3,8 +3,8 @@ use std::cell::UnsafeCell;
 use std::ffi::c_void;
 use std::sync::Arc;
 use wasmtime::{
-    AsContext, AsContextMut, Caller, Store, StoreContext, StoreContextMut, StoreLimits,
-    StoreLimitsBuilder, UpdateDeadline, Val,
+    AsContext, AsContextMut, Caller, InterruptHandle, Store, StoreContext, StoreContextMut,
+    StoreLimits, StoreLimitsBuilder, UpdateDeadline, Val,
 };
 
 // Store-related type aliases for `wasm.h` APIs. Not for use with `wasmtime.h`
@@ -131,22 +131,50 @@ pub extern "C" fn wasmtime_store_new(
     engine: &wasm_engine_t,
     data: *mut c_void,
     finalizer: Option<extern "C" fn(*mut c_void)>,
-) -> Box<wasmtime_store_t> {
-    Box::new(wasmtime_store_t {
-        store: Store::new(
-            &engine.engine,
-            WasmtimeStoreData {
-                foreign: ForeignData { data, finalizer },
-                #[cfg(feature = "wasi")]
-                wasi: None,
-                #[cfg(feature = "wasi-http")]
-                wasi_http: None,
-                hostcall_val_storage: Vec::new(),
-                wasm_val_storage: Vec::new(),
-                store_limits: StoreLimits::default(),
-            },
-        ),
-    })
+) -> Option<Box<wasmtime_store_t>> {
+    let store = Store::try_new(
+        &engine.engine,
+        WasmtimeStoreData {
+            foreign: ForeignData { data, finalizer },
+            #[cfg(feature = "wasi")]
+            wasi: None,
+            #[cfg(feature = "wasi-http")]
+            wasi_http: None,
+            hostcall_val_storage: Vec::new(),
+            wasm_val_storage: Vec::new(),
+            store_limits: StoreLimits::default(),
+        },
+    )
+    .ok()?;
+    Some(Box::new(wasmtime_store_t { store }))
+}
+
+pub struct wasmtime_interrupt_handle_t {
+    handle: InterruptHandle,
+}
+
+wasmtime_c_api_macros::declare_own!(wasmtime_interrupt_handle_t);
+
+#[unsafe(no_mangle)]
+pub extern "C" fn wasmtime_store_interrupt_handle(
+    store: &wasmtime_store_t,
+) -> Option<Box<wasmtime_interrupt_handle_t>> {
+    let handle = store.store.interrupt_handle()?;
+    Some(Box::new(wasmtime_interrupt_handle_t { handle }))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn wasmtime_interrupt_handle_interrupt(
+    handle: &wasmtime_interrupt_handle_t,
+) -> Option<Box<wasmtime_error_t>> {
+    crate::handle_result(handle.handle.interrupt(), |()| {})
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn wasmtime_interrupt_handle_clear(
+    handle: &wasmtime_interrupt_handle_t,
+) -> Option<Box<wasmtime_error_t>> {
+    crate::handle_result(handle.handle.clear(), |()| {})
 }
 
 pub type wasmtime_update_deadline_kind_t = u8;

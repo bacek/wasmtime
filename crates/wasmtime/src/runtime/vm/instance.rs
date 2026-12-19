@@ -575,8 +575,12 @@ impl Instance {
                 .write(Some(store.vm_store_context_ptr().into()));
             #[cfg(target_has_atomic = "64")]
             {
-                *self.as_mut().epoch_ptr() =
-                    Some(NonNull::from(store.engine().epoch_counter()).into());
+                // Compiled code polls one or the other, never both.
+                let polled = match store.interrupt_handle() {
+                    Some(handle) => handle.page().cast(),
+                    None => NonNull::from(store.engine().epoch_counter()),
+                };
+                *self.as_mut().epoch_ptr() = Some(polled.into());
             }
 
             if self.env_module().needs_gc_heap {

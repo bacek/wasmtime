@@ -335,6 +335,14 @@ class Config {
     wasmtime_config_epoch_interruption_set(ptr.get(), enable);
   }
 
+  /// \brief Configures whether WebAssembly can be interrupted with an
+  /// `InterruptHandle`.
+  ///
+  /// https://docs.wasmtime.dev/api/wasmtime/struct.Config.html#method.interrupt_page
+  void interrupt_page(bool enable) {
+    wasmtime_config_interrupt_page_set(ptr.get(), enable);
+  }
+
   /// \brief Configures whether WebAssembly code will consume fuel and trap when
   /// it runs out.
   ///

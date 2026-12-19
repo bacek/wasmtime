@@ -167,6 +167,22 @@ WASMTIME_CONFIG_PROP(void, consume_fuel, bool)
 WASMTIME_CONFIG_PROP(void, epoch_interruption, bool)
 
 /**
+ * \brief Whether or not WebAssembly can be interrupted with a
+ * #wasmtime_interrupt_handle_t.
+ *
+ * Generated code then loads from a page that each store owns, and interrupting
+ * makes that page inaccessible. This is cheaper for the generated code than
+ * epochs, but execution can only be terminated, not resumed.
+ *
+ * This requires #wasmtime_config_signals_based_traps_set, is only supported on
+ * Unix platforms with the Cranelift compiler, and cannot be combined with
+ * #wasmtime_config_epoch_interruption_set. Creating an engine fails otherwise.
+ *
+ * This setting is `false` by default.
+ */
+WASMTIME_CONFIG_PROP(void, interrupt_page, bool)
+
+/**
  * \brief Configures the maximum stack size, in bytes, that JIT code can use.
  *
  * This setting is 2MB by default. Configuring this setting will limit the
