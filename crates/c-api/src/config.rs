@@ -5,7 +5,7 @@
 use crate::{handle_result, wasm_memorytype_t, wasmtime_error_t};
 use std::os::raw::c_char;
 use std::ptr;
-use std::{ffi::CStr, sync::Arc};
+use std::{ffi::CStr, num::NonZeroUsize, sync::Arc};
 use wasmtime::{
     Config, LinearMemory, MemoryCreator, MemoryKind, MemoryRequest, OptLevel, ProfilingStrategy,
     RegallocAlgorithm, Result, Strategy, bail,
@@ -320,6 +320,14 @@ pub extern "C" fn wasmtime_config_macos_use_mach_ports_set(c: &mut wasm_config_t
 #[unsafe(no_mangle)]
 pub extern "C" fn wasmtime_config_signals_based_traps_set(c: &mut wasm_config_t, enable: bool) {
     c.config.signals_based_traps(enable);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn wasmtime_config_wasm_backtrace_max_frames_set(
+    c: &mut wasm_config_t,
+    max_frames: usize,
+) {
+    c.config.wasm_backtrace_max_frames(NonZeroUsize::new(max_frames));
 }
 
 #[unsafe(no_mangle)]

@@ -68,6 +68,7 @@ TEST(Config, Smoke) {
   config.memory_init_cow(false);
   config.memory_guaranteed_dense_image_size(1024 * 1024);
   config.native_unwind_info(false);
+  config.wasm_backtrace_max_frames(0);
   config.asan_compatible_code(false);
   config.macos_use_mach_ports(false);
   config.cranelift_flag_enable("foo");

@@ -664,6 +664,16 @@ class Config {
     wasmtime_config_signals_based_traps_set(ptr.get(), enable);
   }
 
+  /// \brief Configures the maximum number of WebAssembly frames to collect in
+  /// backtraces attached to errors returned from Wasmtime.
+  ///
+  /// Pass 0 to disable collection. This defaults to 20.
+  ///
+  /// https://docs.wasmtime.dev/api/wasmtime/struct.Config.html#method.wasm_backtrace_max_frames
+  void wasm_backtrace_max_frames(size_t max_frames) {
+    wasmtime_config_wasm_backtrace_max_frames_set(ptr.get(), max_frames);
+  }
+
 #ifdef WASMTIME_FEATURE_CACHE
   /// \brief Loads the default cache configuration present on the system.
   ///

@@ -572,6 +572,26 @@ WASMTIME_CONFIG_PROP(void, macos_use_mach_ports, bool)
 WASMTIME_CONFIG_PROP(void, signals_based_traps, bool)
 
 /**
+ * \brief Configures the maximum number of WebAssembly frames to collect in
+ * backtraces attached to errors returned from Wasmtime.
+ *
+ * A backtrace may be collected whenever an error is returned from a host
+ * function call through to WebAssembly or when WebAssembly itself hits a trap
+ * condition, such as an out-of-bounds memory access.
+ *
+ * Pass `0` to disable collection, in which case no backtrace is ever attached
+ * to errors coming out of WebAssembly. This option defaults to 20.
+ *
+ * Note that collecting a backtrace allocates, and that a backtrace for a trap
+ * is collected from within the signal handler that reports the trap on
+ * platforms using signals-based traps.
+ *
+ * For more information see the Rust documentation at
+ * https://docs.wasmtime.dev/api/wasmtime/struct.Config.html#method.wasm_backtrace_max_frames
+ */
+WASMTIME_CONFIG_PROP(void, wasm_backtrace_max_frames, size_t)
+
+/**
  * Return the data from a LinearMemory instance.
  *
  * The size in bytes as well as the maximum number of bytes that can be
